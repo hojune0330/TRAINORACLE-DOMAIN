@@ -103,6 +103,28 @@ function canonicalInput() {
   } };
 }
 
+test('COROS preview only uses explicit public switches and rejects server settings', () => {
+  const input = canonicalInput();
+  const inherited = { VITE_FEATURE_COROS_MCP: 'true', VITE_KILL_COROS_MCP: 'false' };
+  assert.notEqual(domainBuildEnvironment(inherited, null).VITE_FEATURE_COROS_MCP, 'true');
+  assert.notEqual(domainBuildEnvironment(inherited, input).VITE_FEATURE_COROS_MCP, 'true');
+  input.environment.VITE_FEATURE_COROS_MCP = 'true';
+  assert.throws(() => domainBuildEnvironment({}, input), /CANONICAL_COROS_SWITCH_REQUIRED/);
+  for (const kill of ['true', 'false']) {
+    input.environment.VITE_KILL_COROS_MCP = kill;
+    const out = domainBuildEnvironment({}, input);
+    assert.equal(out.VITE_FEATURE_COROS_MCP, 'true');
+    assert.equal(out.VITE_KILL_COROS_MCP, kill);
+    assert.equal(out.VITE_FEATURE_GARMIN_INTEGRATION, 'true');
+  }
+  for (const [name, value] of [['VITE_FEATURE_COROS_MCP', '1'], ['VITE_KILL_COROS_MCP', 'no'],
+    ['COROS_MCP_STORE_KEY_BASE64', 'fixture'], ['VITE_COROS_MCP_STORE_KEY_BASE64', 'fixture'],
+    ['VITE_COROS_MCP_URL', 'https://other.example.test']]) {
+    const environment = { ...input.environment, [name]: value };
+    assert.throws(() => domainBuildEnvironment({}, { ...input, environment }), /SETTING_REJECTED/);
+  }
+});
+
 test('canonical account mode is explicit, repository-bound and strips unrelated runner settings', () => {
   const input = canonicalInput();
   const settings = { DOMAIN_ACCOUNT_MODE: 'canonical', DOMAIN_ACCOUNT_CONFIG_JSON: JSON.stringify(input),
