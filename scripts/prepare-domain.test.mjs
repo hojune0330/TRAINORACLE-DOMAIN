@@ -15,7 +15,7 @@ const fixture = {
   'legal/terms.html': '<p>기타 이용약관 본문 그대로</p>' + contact,
   'legal/device-integrations.html': contact + '\n    <h2>받으려는 정보</h2>\n<p>기타 수집·삭제 내용 그대로</p>',
   'legal/open-source.html': '<p>오픈소스 고지 본문 그대로</p>' + contact,
-  'support.html': '<p>최근 확인: 2026년 11월 4일</p><p><strong>Garmin 개발자 프로그램 승인은 확인했으며, 실제 앱 연결 설정은 준비 중입니다.</strong> 프로그램 승인과 사용자 운동기록 수신은 별도 단계입니다. 현재 공개 앱에서는 두 계정의 자동 연결을 제공하지 않습니다.</p><h2>공식 자동 연동 준비 상태</h2><table><tr><td>Garmin</td><td>개발자 프로그램 승인 확인 · 앱 자격증명·실제 수신 설정 필요</td></tr><tr><td>COROS</td><td>공식 API 신청 완료 · 제공자 검토 대기</td></tr></table>' + contact,
+  'support.html': '<header><h1>도움말과 기기 연동</h1><p class="legal-date">2026년 12월 23일 기준</p></header>\n    <nav class="legal-nav" aria-label="도움말 바로가기"><a href="#garmin">가민</a></nav>\n    <h2 id="garmin">가민에 있는 운동이 안 보여요</h2><p>기기 종류와 문제가 생긴 시각을 알려 주세요.</p>' + contact,
 };
 
 async function withDist(callback) {
@@ -301,14 +301,17 @@ test('open-source notice carries the unified contact and an already-unified sour
   assert.throws(() => patchDocument('legal/privacy.html', '<p>no contact</p>'), /Expected contact missing/);
 });
 
-test('reviewed provider status and device policy remain unchanged; origin anchor drift is rejected', () => {
+test('reviewed support page keeps its own text and receives only the origin notice; anchor drift is rejected', () => {
   const support = patchDocument('support.html', fixture['support.html']);
-  assert.match(support, /최근 확인: 2026년 11월 4일/);
-  assert.match(support, /Garmin 개발자 프로그램 승인은 확인했으며/);
-  assert.match(support, /앱 자격증명·실제 수신 설정 필요/);
+  assert.match(support, /도움말과 기기 연동/);
+  assert.match(support, /2026년 12월 23일 기준/);
+  assert.match(support, /가민에 있는 운동이 안 보여요/);
   assert.doesNotMatch(support, /잠정 중단|재개일 미정|2026년 10월 9일/);
-  assert.ok(support.includes('<tr><td>COROS</td><td>공식 API 신청 완료 · 제공자 검토 대기</td></tr>'));
-  assert.throws(() => patchDocument('support.html', fixture['support.html'].replace('공식 자동 연동 준비 상태', '새로운 제목')));
+  assert.ok(support.includes('<p class="legal-note">새 주소의 계정 로그인·온라인 보관·동기화는 아직 공개하지 않습니다. 기존 기기 기록은 기존 GitHub.io 주소에 남습니다. <a href="./migration.html">기존 주소와 기록 보존 안내</a>를 확인해 주세요.</p>\n\n    <nav class="legal-nav" aria-label="도움말 바로가기">'));
+  assert.ok(support.includes('<a href="mailto:' + NEW_EMAIL + '">' + NEW_EMAIL + '</a>'));
+  const canonical = patchDocument('support.html', fixture['support.html'], 'canonical');
+  assert.ok(canonical.includes('새 주소에서 계정 로그인과 동의한 기록의 계정 보관, Garmin 연결을 제공합니다.'));
+  assert.throws(() => patchDocument('support.html', fixture['support.html'].replace('aria-label="도움말 바로가기"', 'aria-label="다른 안내"')), /origin preservation link/);
   const device = patchDocument('legal/device-integrations.html', fixture['legal/device-integrations.html']);
   assert.equal(device, fixture['legal/device-integrations.html'].replaceAll(OLD_EMAIL, NEW_EMAIL));
 });
@@ -385,8 +388,10 @@ test('optional actual read-only source: hosted validator and exact legal-documen
   for (const file of files) originals[file] = await readFile(join(source, 'app/public', file), 'utf8');
   for (const file of ['legal/privacy.html', 'legal/terms.html']) assert.equal(patchDocument(file, originals[file]), originals[file].replaceAll(OLD_EMAIL, NEW_EMAIL));
   const support = patchDocument('support.html', originals['support.html']);
-  assert.match(support, /Garmin 개발자 프로그램 승인은 확인했으며/);
-  assert.doesNotMatch(support, /신규 심사·승인이 잠정 중단|신규 심사·승인 잠정 중단/);
+  assert.match(support, /도움말과 기기 연동/);
+  assert.match(support, /가민에 있는 운동이 안 보여요/);
+  assert.ok(support.includes('<p class="legal-note">'));
+  assert.ok(support.includes('<nav class="legal-nav" aria-label="도움말 바로가기">'));
   const coros = originals['support.html'].match(/<tr><td>COROS<\/td>.*?<\/tr>/)[0];
   assert.ok(support.includes(coros));
   patchDocument('legal/device-integrations.html', originals['legal/device-integrations.html']);

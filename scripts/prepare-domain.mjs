@@ -102,8 +102,12 @@ export function patchDocument(file, original, accountMode = 'off') {
   if (file === 'support.html') {
     // Provider status belongs to the reviewed source. Never replace a later
     // approval notice with this publisher's historical October pause notice.
+    // Since the 2026-12-23 source page ("도움말과 기기 연동") there is no provider
+    // status section; the old-origin notice sits under the page header, right
+    // before the page's quick navigation.
     const notice = accountMode === 'canonical' ? '새 주소에서 계정 로그인과 동의한 기록의 계정 보관, Garmin 연결을 제공합니다. 연결 및 실제 수신 상태는 앱에서 확인해 주세요.' : '새 주소의 계정 로그인·온라인 보관·동기화는 아직 공개하지 않습니다.';
-    text = replaceOnce(text, '<h2>공식 자동 연동 준비 상태</h2>', '<p class="legal-note">' + notice + ' 기존 기기 기록은 기존 GitHub.io 주소에 남습니다. <a href="./migration.html">기존 주소와 기록 보존 안내</a>를 확인해 주세요.</p>\n\n    <h2>공식 자동 연동 준비 상태</h2>', 'origin preservation link');
+    const anchor = '<nav class="legal-nav" aria-label="도움말 바로가기">';
+    text = replaceOnce(text, anchor, '<p class="legal-note">' + notice + ' 기존 기기 기록은 기존 GitHub.io 주소에 남습니다. <a href="./migration.html">기존 주소와 기록 보존 안내</a>를 확인해 주세요.</p>\n\n    ' + anchor, 'origin preservation link');
   }
   return text;
 }
